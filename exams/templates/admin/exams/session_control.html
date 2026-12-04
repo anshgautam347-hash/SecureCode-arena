@@ -1,0 +1,78 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; <a href="{% url 'admin:exams_examsession_changelist' %}">Exam sessions</a> &rsaquo; <a href="{% url 'admin:exams_examsession_change' session.pk %}">{{ nickname }}</a> &rsaquo; Exam controls</div>{% endblock %}
+{% block content %}
+<div id="content-main">
+  <div class="module">
+    <h2>{{ nickname }} / {{ session.competition }}: attempt {{ session.attempt_number }}</h2>
+    <table style="width:100%">
+      <tr><th>Status</th><td>{{ session.get_status_display }}{% if paused %} (<strong>PAUSED</strong> since {{ session.paused_at|date:"j M, g:i:s A" }}){% endif %}{% if not is_current %} (<strong>replaced by a fresh attempt: does not count</strong>){% endif %}</td></tr>
+      <tr><th>Started / deadline / ended</th><td>{{ session.started_at|date:"j M, g:i:s A"|default:"-" }} / {{ session.deadline|date:"j M, g:i:s A"|default:"-" }} / {{ session.ended_at|date:"j M, g:i:s A"|default:"-" }}</td></tr>
+      <tr><th>Time remaining</th><td>{% if active %}{{ remaining }} seconds{% if paused %} (frozen){% endif %}{% else %}-{% endif %}</td></tr>
+      <tr><th>Violation indicators</th><td>{{ counted }} counted, {{ events }} logged in total (indicators for review, not proof of misconduct). <a href="{% url 'admin:exams_examsession_change' session.pk %}">See the timeline</a></td></tr>
+      <tr><th>Leaderboard</th><td>{% if session.leaderboard_excluded %}<strong>Excluded</strong>{% else %}Included{% endif %}</td></tr>
+      {% if session.restart_of_id %}<tr><th>Fresh attempt</th><td>Authorized by {{ session.authorized_by|default:"(removed account)" }} on {{ session.authorized_at|date:"j M Y, g:i A" }}. Reason: {{ session.authorization_reason }}</td></tr>{% endif %}
+    </table>
+  </div>
+
+  {% if not is_current %}
+  <p class="errornote">This attempt was replaced and can no longer be changed. {% if current %}<a href="{% url 'admin:exams_examsession_control' current.pk %}">Open the current attempt (attempt {{ current.attempt_number }})</a>.{% endif %}</p>
+  {% elif not can_change %}
+  <p class="help">You can view this page but you do not have permission to change exams.</p>
+  {% else %}
+
+  <div class="module"><h2>Grant a fresh attempt</h2>
+    <p class="help">Use this after a genuine technical problem. The previous attempt is <strong>kept</strong> (answers, code, submissions and violation history) but marked replaced and no longer counts. A new attempt starts with an empty editor and a full timer once the participant accepts the notice and begins. It must still fit inside the competition window: if that has closed, extend the competition's end time first. Reaching a violation limit never does this automatically.</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="fresh">
+      <p><label>Reason (required)<br><textarea name="reason" rows="2" cols="70" required minlength="3" maxlength="500">{% if values.action == "fresh" %}{{ values.reason }}{% endif %}</textarea></label></p>
+      <input type="submit" class="default" value="Grant fresh attempt">
+    </form>
+  </div>
+
+  {% if active %}
+  <div class="module"><h2>Extend this participant's time</h2>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="extend">
+      <p><label>Minutes to add (1 to 240) <input type="number" name="minutes" min="1" max="240" required value="{% if values.action == 'extend' %}{{ values.minutes }}{% else %}10{% endif %}"></label></p>
+      <p><label>Reason (required)<br><textarea name="reason" rows="2" cols="70" required minlength="3" maxlength="500">{% if values.action == "extend" %}{{ values.reason }}{% endif %}</textarea></label></p>
+      <input type="submit" value="Extend time">
+    </form>
+  </div>
+
+  <div class="module"><h2>{% if paused %}Resume{% else %}Pause{% endif %} this exam</h2>
+    <p class="help">{% if paused %}Resuming gives the paused time back to the participant.{% else %}Pausing freezes the participant's timer and blocks saving, running and submitting until you resume. Browser events during a pause are not recorded.{% endif %}</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="{% if paused %}resume{% else %}pause{% endif %}">
+      <p><label>Reason (required)<br><textarea name="reason" rows="2" cols="70" required minlength="3" maxlength="500">{% if values.action == "pause" or values.action == "resume" %}{{ values.reason }}{% endif %}</textarea></label></p>
+      <input type="submit" value="{% if paused %}Resume exam{% else %}Pause exam{% endif %}">
+    </form>
+  </div>
+
+  <div class="module"><h2>Force-submit</h2>
+    <p class="help">Ends the exam now. Work already submitted for scoring counts; unsent drafts do not.</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="force_submit">
+      <p><label>Reason (required)<br><textarea name="reason" rows="2" cols="70" required minlength="3" maxlength="500">{% if values.action == "force_submit" %}{{ values.reason }}{% endif %}</textarea></label></p>
+      <input type="submit" value="Force-submit exam">
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="module"><h2>{% if session.leaderboard_excluded %}Include in{% else %}Exclude from{% endif %} the leaderboard</h2>
+    <p class="help">Their submissions are kept either way. Violation indicators alone are not proof of cheating: only exclude when you have reviewed the evidence.</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="{% if session.leaderboard_excluded %}include{% else %}exclude{% endif %}">
+      <p><label>Reason (required)<br><textarea name="reason" rows="2" cols="70" required minlength="3" maxlength="500">{% if values.action == "exclude" or values.action == "include" %}{{ values.reason }}{% endif %}</textarea></label></p>
+      <input type="submit" value="{% if session.leaderboard_excluded %}Include in leaderboard{% else %}Exclude from leaderboard{% endif %}">
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="module"><h2>All attempts by this participant in this competition</h2>
+    <table style="width:100%"><thead><tr><th>Attempt</th><th>Status</th><th>Counts?</th><th>Created</th><th>Answers</th><th>Submissions</th><th></th></tr></thead><tbody>
+    {% for a in attempts %}<tr><td>{{ a.attempt_number }}</td><td>{{ a.get_status_display }}</td><td>{% if a.superseded_at %}No (replaced {{ a.superseded_at|date:"j M, g:i A" }}){% else %}Yes (current){% endif %}</td><td>{{ a.created_at|date:"j M, g:i A" }}</td><td>{{ a._answers_count }}</td><td>{{ a._submissions_count }}</td><td><a href="{% url 'admin:exams_examsession_change' a.pk %}">Open</a></td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+
+  <div class="module"><h2>Exam control log</h2>
+    {% if log %}<table style="width:100%"><thead><tr><th>When</th><th>Action</th><th>By</th><th>Detail</th><th>Reason</th></tr></thead><tbody>
+    {% for entry in log %}<tr><td>{{ entry.created_at|date:"j M Y, g:i:s A" }}</td><td>{{ entry.get_kind_display }}</td><td>{{ entry.actor_name }}</td><td>{{ entry.detail }}</td><td>{{ entry.reason }}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<p class="help">Nothing has been done to this attempt yet.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

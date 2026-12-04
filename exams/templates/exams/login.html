@@ -1,0 +1,23 @@
+{% extends "competitions/base.html" %}
+{% block title %}Join a game — SecureCode Arena{% endblock %}
+{% block content %}
+<section class="container auth">
+  <div class="auth-card join-card">
+    <div class="eyebrow"><span class="status-dot"></span> JOIN A GAME</div>
+    <h1 class="auth-title">Enter the game PIN</h1>
+    <p class="auth-lead">Your organizer shows a PIN. No account, no password.</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% for error in form.non_field_errors %}<div class="form-errors" role="alert"><p>{{ error }}</p></div>{% endfor %}
+      <div class="form-field">
+        <label class="visually-hidden" for="{{ form.pin.id_for_label }}">Game PIN</label>
+        {{ form.pin }}
+        {% for error in form.pin.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+      </div>
+      <button type="submit" class="arena-button primary-button auth-submit">Enter <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="auth-alt">Organizers sign in at <a href="/admin/">the admin site</a> with their password.</p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,6 @@
+*.py[cod]
+.env
+.venv/
+__pycache__/
+db.sqlite3
+deploy/judge0/judge0.conf

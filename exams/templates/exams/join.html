@@ -1,0 +1,24 @@
+{% extends "competitions/base.html" %}
+{% block title %}Choose a nickname — SecureCode Arena{% endblock %}
+{% block content %}
+<section class="container auth">
+  <div class="auth-card join-card">
+    <div class="eyebrow"><span class="status-dot"></span> YOU ARE JOINING</div>
+    <h1 class="auth-title">{{ competition.title }}</h1>
+    <p class="auth-lead">Choose a nickname. It is shown to everyone in this game, including on the leaderboard.{% if rejoin %} Typing a nickname someone already uses signs you in as them, so pick one only you will use.{% else %} Nicknames are unique in a game, so if yours is taken, pick another.{% endif %}</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% for error in form.non_field_errors %}<div class="form-errors" role="alert"><p>{{ error }}</p></div>{% endfor %}
+      <div class="form-field">
+        <label class="visually-hidden" for="{{ form.nickname.id_for_label }}">Nickname</label>
+        {{ form.nickname }}
+        {% if form.nickname.help_text %}<div class="field-help">{{ form.nickname.help_text }}</div>{% endif %}
+        {% for error in form.nickname.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+      </div>
+      <button type="submit" class="arena-button primary-button auth-submit">Join the game <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="auth-alt"><a href="{% url 'exams:login' %}">Wrong game? Enter a different PIN</a></p>
+  </div>
+</section>
+{% endblock %}

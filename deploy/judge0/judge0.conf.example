@@ -1,0 +1,35 @@
+# Copy this file to "judge0.conf" (which is git-ignored) and replace every CHANGE_ME.
+# Generate secrets with:   python -c "import secrets; print(secrets.token_urlsafe(32))"
+# Variable names follow Judge0 CE 1.13.x. If your release differs, compare with the judge0.conf that ships with it.
+
+# ---- Authentication: every request must carry this header. SecureCode Arena sends it from JUDGE0_AUTH_TOKEN. ----
+AUTHN_HEADER=X-Auth-Token
+AUTHN_TOKEN=CHANGE_ME_long_random_token
+
+# ---- Redis (job queue) ----
+REDIS_HOST=redis
+REDIS_PORT=6379
+REDIS_PASSWORD=CHANGE_ME_redis_password
+
+# ---- Postgres (Judge0's own database, not Django's) ----
+POSTGRES_HOST=db
+POSTGRES_PORT=5432
+POSTGRES_DB=judge0
+POSTGRES_USER=judge0
+POSTGRES_PASSWORD=CHANGE_ME_postgres_password
+
+# ---- Execution limits. SecureCode Arena sends its own per-question limits, capped by the MAX_ values here. ----
+CPU_TIME_LIMIT=2
+MAX_CPU_TIME_LIMIT=10
+WALL_TIME_LIMIT=10
+MAX_WALL_TIME_LIMIT=30
+MEMORY_LIMIT=128000
+MAX_MEMORY_LIMIT=512000
+MAX_QUEUE_SIZE=500
+
+# ---- Switch off features participants must not have ----
+ENABLE_WAIT_RESULT=false
+ENABLE_COMPILER_OPTIONS=false
+ENABLE_COMMAND_LINE_ARGUMENTS=false
+ENABLE_SUBMISSION_DELETE=false
+ENABLE_CALLBACKS=false

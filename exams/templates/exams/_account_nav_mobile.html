@@ -1,0 +1,1 @@
+{% if user.is_authenticated %}<span class="account-name mono">Playing as {{ display_name }}</span><form method="post" action="{% url 'exams:logout' %}">{% csrf_token %}<button type="submit" class="linklike">Leave</button></form>{% else %}<a href="{% url 'exams:login' %}">Join</a>{% endif %}
